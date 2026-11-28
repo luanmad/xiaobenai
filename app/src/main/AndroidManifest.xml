@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.gglai.android.xiaoben"
+    android:versionCode="85"
+    android:versionName="1.48.3">
+
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="33" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <application
+        android:usesCleartextTraffic="true"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:name=".App"
+        android:theme="@style/AppTheme"
+        android:allowBackup="true"
+        android:supportsRtl="true">
+
+        <activity android:name=".RouterActivity" android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/SplashRouteTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="leo" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".SplashActivity" android:theme="@style/SplashTheme" />
+        <activity android:name=".PrivacyActivity" />
+        <activity android:name=".LoginActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".HomeActivity" android:launchMode="singleTask" />
+        <activity android:name=".CameraActivity" android:theme="@style/CameraTheme" android:screenOrientation="portrait" />
+        <activity android:name=".ScanResultActivity" />
+        <activity android:name=".CheckResultActivity" />
+        <activity android:name=".AIChatActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".WrongBookActivity" />
+        <activity android:name=".WrongBookDetailActivity" />
+        <activity android:name=".WrongFrequentActivity" />
+        <activity android:name=".ReportActivity" />
+        <activity android:name=".PracticeActivity" />
+        <activity android:name=".SettingsActivity" />
+        <activity android:name=".CrashReportActivity" />
+        <activity android:name=".HomeworkHomeActivity" />
+        <activity android:name=".HomeworkDetailActivity" />
+        <activity android:name=".HomeworkSubmitActivity" />
+        <activity android:name=".HomeworkCreateClassActivity" />
+        <activity android:name=".HomeworkArrangeActivity" />
+        <activity android:name=".HomeworkCheckResultActivity" />
+        <activity android:name=".StudyActivity" />
+        <activity android:name=".StudyHomeActivity" android:exported="false" />
+        <activity android:name=".StudyListActivity" android:exported="false" />
+        <activity android:name=".KnowledgeActivity" />
+        <activity android:name=".PdfExportActivity" />
+        <provider
+            android:name=".ExportProvider"
+            android:authorities="com.gglai.android.xiaoben.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+            <activity android:name=".WebPlayerActivity" android:exported="false"
+            android:configChanges="keyboardHidden|orientation|screenSize" />
+    </application>
+</manifest>

@@ -1,0 +1,16 @@
+build/
+out/
+*.apk
+__pycache__/
+*.pyc
+.DS_Store
+tools_tmp/selftest/build/
+tools_tmp/selftest/libs/*.jar
+tools_tmp/selftest/libs/*/classes.jar
+admin/data/
+admin/out/
+*.db
+*.log
+
+tools_tmp/admpkg*/
+tools_tmp/xt*/

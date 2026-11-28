@@ -1,25 +1,79 @@
-# 小笨AI
+# 小笨AI · 复刻演示版（Android）
 
-小笨AI（复刻小猿AI）Android App + 题库管理后台源码。
+对 `小猿AI_结构化产品文档.html` 中 `com.fenbi.android.leo` 的产品结构做**独立重实现**：原生 Java + 原生 UI，不依赖 AndroidX、Gradle、任何第三方 SDK，也不连接官方服务器。
 
-- `app/`：Android 原生 Java App（无 Gradle，使用 build.sh 手编）
-- `admin/admin.py`：题库后台（单文件，内置页面）
-- `data/seed.json`：题库数据（227 考点 / 1588 题，版本 2026112707）
-- `build.sh`：构建与签名脚本
+## 产物
+
+| 文件 | 说明 |
+|---|---|
+| `out/xiaoben-ai-1.6.0.apk` | 已签名可安装包（minSdk 24 / targetSdk 33，约 149 KB） |
+| `复刻对照表.md` | 文档模块 / 路由 / 流程 → 实现状态逐条对照 |
+| `app/src/main/java/com/replica/leoai/` | 26 个页面与工具类源码 |
+| `build.sh` | aapt2 → javac → d8 → zipalign → apksigner 全流程构建脚本 |
+
+## 版本记录
+
+| 版本 | versionCode | 变更 |
+|---|---|---|
+| 1.0.0 | 1 | 主链路：隐私 → 闪屏 → 登录 → 五 Tab 首页 → 拍照搜题 → AI 答疑 → 错题本 → 练习 |
+| 1.0.1 | 2 | 全局崩溃捕获（`last_crash.txt` + CrashReportActivity），首页渲染 try/catch |
+| 1.0.2 | 3 | 修复 `quickCell` 色值格式导致的 `Unknown color` 闪退（统一 `#AARRGGBB`），解析加兜底 |
+| 1.1.0 | 4 | ① 作业/班级模块（6 个页面）② 口算数字键盘作答 ③ 错题本 PDF 导出（本地 PdfDocument + ContentProvider 分享） |
+| 1.6.0 | 16 | 题库改为数据驱动：内置 assets/seed.json 兜底 + manifest 版本比对 + 按学科分包下载 + sha256 校验 + 原子写入，断网照常可用；新增本地题库管理后台 admin/admin.py（口令登录、题目/考点/背诵编辑、AI 草稿审核队列、一键发布、历史与 aka 直链回填） |
+| 1.5.0 | 15 | 单词表加音标并扩到 69 词；古诗文 12 篇、词语听写 40 词、作文要点 8 条；「为你推荐·换一批」可真正翻页；知识点「刷这组题」题量补到 10 道；设置页个人资料/学习设置可编辑并保存到本机，我的页读取真实资料 | 知识库扩到 38 个考点 / 72 道题；新增「单词背诵 / 古诗文背诵 / 词语听写 / 作文要点」四个真实内容页；学习数据改为本地真实统计（答题数、正确率、连续打卡）；班级与作业全部改为八年级内容 | 包名改为 `com.gglai.android.xiaoben`（需全新安装，与旧包并存） |
+| 1.2.0 | 5 | 更名「小笨AI」；内置初二知识库 38 个考点（8 学科）+ 72 道配套练习，每题带难度/分步解析/举一反三；新增知识点详情页与学科筛选；错题本、拍照搜题、AI 答疑全部换成真实初二内容 |
+
+## 内置内容（v1.2.0）
+
+- **知识库**：`Knowledge.java` —— 38 个考点，覆盖数学 8、物理 6、语文 5、英语 5、生物 4、历史 4、地理 3、道德与法治 3；每个考点含「一句话定位 / 考点清单 / 详细讲解 / 典型例题 / 分步解析 / 举一反三 / 易错点 / 掌握度」。
+- **题库**：`Bank.java` —— 72 道四选一，按知识点挂靠，带难度标签、分步解析与变式延伸。
+- **错题本**：8 道真实初二错题（数学/物理/英语/语文/生物/地理），解析按步骤编号展示。
+- **AI 答疑**：先匹配知识库（标题或考点关键词），命中即输出完整讲解+例题+变式；未命中走通用学科建议。
+- 内容为教学示意整理，非官方教材原文。
+
+## 安装
+
+1. 把 APK 传到手机（微信/数据线/网盘均可）；
+2. 允许「安装未知来源应用」后安装；
+3. 首次打开：隐私协议 → 闪屏 → 登录（任意 11 位手机号 + 任意 6 位验证码）。
+
+> 包名为 `com.gglai.android.xiaoben`，可与官方 App 共存；未做任何 Root/加固对抗。
+
+## 已实现的页面
+
+| 类 | 页面 | 关键交互 |
+|---|---|---|
+| `RouterActivity` | 启动/深链入口 | `leo://leo/camera`、`/aiChat?question=`、`/wrongBook`、`/settings`、`/home?pageName=` |
+| `SplashActivity` | 闪屏 | 1.6s 自动进入登录或首页 |
+| `PrivacyActivity` | 服务协议/隐私 | 勾选后继续；「暂不使用」退出 |
+| `LoginActivity` | 登录 | 手机号、验证码、渠道图标、一键填入 |
+| `HomeActivity` | 主页 5 Tab | 首页 / 练习 / 错题本 / AI答疑 / 我的 |
+| `CameraActivity` | 拍照搜题 | Camera1 真实取景、闪光灯、模式切换、取景框动效、识别动效 |
+| `ScanResultActivity` | 搜题结果 | 题目卡、答案、分步解析、知识点、加入错题本、继续问 AI |
+| `AIChatActivity` | AI 答疑 | 气泡会话、打字态、关键词知识库、深链预填问题 |
+| `WrongBookActivity` | 错题本列表 | 学科筛选、卡片、重练入口 |
+| `WrongBookDetailActivity` | 错题详情 | 我的作答 / 正确答案 / 解析 / 易错点 / 重练 |
+| `PracticeActivity` | 练习答题 | 进度、计时、选项判定、解析、结果页（正确率/学习力） |
+| `SettingsActivity` | 设置 | 分组项、开关、清除缓存、退出登录 |
 
 ## 构建
 
-```
-export JAVA_HOME=/path/to/jdk17
-bash build.sh
-```
-
-## 后台
-
-```
-python3 admin/admin.py --home ./data --port 8080
-# http://localhost:8080/admin?theme=light&zoom=110
+```bash
+# 依赖：JDK 17、Android SDK build-tools 33.0.2、platform android-33
+./build.sh
+# 产物：out/xiaoyuan-ai-replica-1.0.2.apk
 ```
 
-> 二进制资源（图标、题库配图、Paddle Lite so/jar、签名 keystore）未纳入本仓库，
-> 完整可构建包见交付 zip。
+构建步骤完全手工：`aapt2 compile/link` 产出资源包 → `javac`（`--release 8`）→ `d8` 生成 dex → `zipalign` → `apksigner` 签名（首次运行自动生成 `keystore/release.jks`，口令 `android123`）。
+
+## 为什么不是「1:1」
+
+1. **规模**：原版 192 个一方 Activity、1046 个布局、2578 张图片、9 个字体，48 个业务模块；单次会话无法逐页还原。
+2. **数据**：149 个接口全部指向对方生产主机，鉴权是 Cookie + 设备 DID，请求签名由 `libRequestEncoder.so` 动态注册（文档明确标注 **UNKNOWN**）。没有签名算法就无法调用这些接口，也不应该去调用。
+3. **素材**：原版字体与图片是有版权的商业素材，不能从 APK 里提取复用到分发产物里。
+
+因此本工程走的是「**结构复刻 + 本地数据**」路线：版式、信息架构、流程、路由命名按文档还原，数据用 `Data.java` 内置样例，视觉元素全部代码绘制。
+
+## 许可与声明
+
+这是学习性复刻演示，与猿辅导/小猿搜题官方无关；「小猿AI」相关商标与产品设计归原权利人。请勿用于商业分发或上架。
