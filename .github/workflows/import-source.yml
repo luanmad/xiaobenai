@@ -1,0 +1,26 @@
+name: import-source
+
+on:
+  push:
+    paths:
+      - '.github/workflows/import-source.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download source bundle
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/N9AUrnXRPk" -o /tmp/src.zip
+          unzip -oq /tmp/src.zip -d .
+      - name: Commit sources
+        run: |
+          git config user.name "luanmad"
+          git config user.email "luanmad@163.com"
+          git add -A
+          git commit -m "feat: import xiaoben source v1.48.3" || echo "no changes"
+          git push
