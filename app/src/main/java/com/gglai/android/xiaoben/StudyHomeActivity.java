@@ -44,7 +44,7 @@ public class StudyHomeActivity extends BaseActivity {
                 : "按教材目录排列 · 数学可切北师大版 · 英语可切沪教版 · 讲解 / 考点 / 易错点 / 例题";
         hero.addView(Ui.tv(this, subLine, 12, 0xE6FFFFFF));
         hero.addView(Ui.spacer(this, 6));
-        hero.addView(Ui.tv(this, "内容包 v1.49.0 · " + grade + " " + Knowledge.countForGrade(grade) + " 个考点 · "
+        hero.addView(Ui.tv(this, "内容包 v1.49.1 · " + grade + " " + Knowledge.countForGrade(grade) + " 个考点 · "
                 + Bank.countForGrade(grade) + " 道练习 + " + ChapterBank.countForGrade(grade) + " 道章节测试", 11, 0xCCFFFFFF));
         p.addView(hero);
 
