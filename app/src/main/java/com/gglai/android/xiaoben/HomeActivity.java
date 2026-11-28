@@ -29,6 +29,8 @@ public class HomeActivity extends BaseActivity {
     private int recPage = 0;
     /** 当前身份（学生 / 老师 / 家长），决定首页显示哪些卡片 */
     private String role = "学生";
+    /** 当前年级：知识图谱、推荐、错题统计都按它过滤 */
+    private String grade = Grade.G8;
     /** 首页「为你推荐」当前展示的考点（按学情挑选，换一批时重算） */
     private final java.util.List<Knowledge> recList = new java.util.ArrayList<Knowledge>();
     private final java.util.Map<String, String> recReason = new java.util.LinkedHashMap<String, String>();
@@ -43,6 +45,7 @@ public class HomeActivity extends BaseActivity {
         super.onCreate(b);
         lightStatusBar(true);
         role = Profile.role(this);
+        grade = Grade.current(this);
 
         String page = getIntent().getStringExtra("page");
         if ("ai".equalsIgnoreCase(page) || "AI".equals(page)) tab = 3;
@@ -289,7 +292,7 @@ public class HomeActivity extends BaseActivity {
         gr.addView(gi, new LinearLayout.LayoutParams(dp(42), dp(42)));
         gr.addView(Ui.hspacer(this, 12));
         LinearLayout gt = Ui.col(this);
-        gt.addView(Ui.strong(this, "八年级 3 班 · 学习小组", 14, Ui.TXT));
+        gt.addView(Ui.strong(this, Profile.get(this, "class", grade + " 3 班") + " · 学习小组", 14, Ui.TXT));
         gt.addView(Ui.spacer(this, 4));
         gt.addView(Ui.tv(this, "演示班级（本地数据）· 今天你已打卡 " + (Stats.todayDone(this) ? 1 : 0) + " 次", 11, Ui.SUB));
         gr.addView(gt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -440,8 +443,8 @@ public class HomeActivity extends BaseActivity {
 
     private void fillRec(LinearLayout box) {
         box.removeAllViews();
-        if (Knowledge.ALL.isEmpty()) {
-            box.addView(Ui.tv(this, "考点库还是空的", 12, Ui.SUB));
+        if (Knowledge.countForGrade(grade) == 0) {
+            box.addView(Ui.tv(this, grade + "的内容还在整理，先切到已有内容的年级看看", 12, Ui.SUB));
             return;
         }
         if (recList.isEmpty()) pickRecommend();
@@ -466,6 +469,8 @@ public class HomeActivity extends BaseActivity {
         for (java.util.Map.Entry<String, int[]> e : per.entrySet()) {
             int tried = e.getValue()[0];
             if (tried < 2) continue;
+            Knowledge kk = Knowledge.byId(e.getKey());
+            if (kk == null || !Grade.gradeOfTerm(kk.term).equals(grade)) continue;
             double rate = e.getValue()[1] / (double) tried;
             if (rate < worst) { worst = rate; weak = Knowledge.byId(e.getKey()); }
         }
@@ -477,6 +482,8 @@ public class HomeActivity extends BaseActivity {
         for (java.util.Map.Entry<String, int[]> e : per.entrySet()) {
             int tried = e.getValue()[0];
             if (tried <= 0 || tried >= 6) continue;
+            Knowledge kk = Knowledge.byId(e.getKey());
+            if (kk == null || !Grade.gradeOfTerm(kk.term).equals(grade)) continue;
             if (tried < halfN) { halfN = tried; half = Knowledge.byId(e.getKey()); }
         }
         if (half != null && !(rotate && recLastBatch.contains(half.id)))
@@ -486,6 +493,7 @@ public class HomeActivity extends BaseActivity {
         java.util.List<Knowledge> same = new java.util.ArrayList<Knowledge>();
         java.util.List<Knowledge> sameSub = new java.util.ArrayList<Knowledge>();
         for (Knowledge k : Knowledge.ALL) {
+            if (!Grade.gradeOfTerm(k.term).equals(grade)) continue;
             if (k.id.equals(weak == null ? "" : weak.id)) continue;
             int[] v = per.get(k.id);
             if (v != null && v[0] > 0) continue;
@@ -498,6 +506,7 @@ public class HomeActivity extends BaseActivity {
         // 4. 随机补齐到 5 条（优先没练过的）
         java.util.List<Knowledge> pool = new java.util.ArrayList<Knowledge>();
         for (Knowledge k : Knowledge.ALL) {
+            if (!Grade.gradeOfTerm(k.term).equals(grade)) continue;
             int[] v = per.get(k.id);
             if (v != null && v[0] > 0) continue;
             if (rotate && recLastBatch.contains(k.id)) continue;
@@ -510,6 +519,7 @@ public class HomeActivity extends BaseActivity {
         }
         if (recList.size() < 5) {   // 全练过了，就给复习类
             for (Knowledge k : Knowledge.ALL) {
+                if (!Grade.gradeOfTerm(k.term).equals(grade)) continue;
                 if (recList.size() >= 5) break;
                 addRec(k, "已经练过 · 隔天复习一章更牢");
             }
@@ -544,6 +554,8 @@ public class HomeActivity extends BaseActivity {
         for (java.util.Map.Entry<String, int[]> e : per.entrySet()) {
             int tried = e.getValue()[0];
             if (tried < 2) continue;
+            Knowledge kk = Knowledge.byId(e.getKey());
+            if (kk == null || !Grade.gradeOfTerm(kk.term).equals(grade)) continue;
             double rate = e.getValue()[1] / (double) tried;
             if (rate < worst) { worst = rate; weak = e.getKey(); }
         }
@@ -623,7 +635,7 @@ public class HomeActivity extends BaseActivity {
 
         p.addView(Ui.strong(this, "选择学科", 16, Ui.TXT));
         p.addView(Ui.spacer(this, 10));
-        p.addView(subjectChips(Knowledge.SUBJECTS, chipRefreshers, new Runnable() {
+        p.addView(subjectChips(Grade.subjects(grade), chipRefreshers, new Runnable() {
             @Override
             public void run() {
                 applySubjectFilter(klist, info);
@@ -635,7 +647,7 @@ public class HomeActivity extends BaseActivity {
         p.addView(taskBox);
 
         p.addView(Ui.spacer(this, 18));
-        p.addView(Ui.strong(this, "初二知识图谱", 16, Ui.TXT));
+        p.addView(Ui.strong(this, grade + "知识图谱", 16, Ui.TXT));
         p.addView(Ui.spacer(this, 4));
         p.addView(info);
         p.addView(Ui.spacer(this, 10));
@@ -644,7 +656,7 @@ public class HomeActivity extends BaseActivity {
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = Ui.row(this);
         hs.addView(row);
-        p.addView(subjectChips(Knowledge.SUBJECTS, chipRefreshers, new Runnable() {
+        p.addView(subjectChips(Grade.subjects(grade), chipRefreshers, new Runnable() {
             @Override
             public void run() {
                 applySubjectFilter(klist, info);
@@ -787,9 +799,10 @@ public class HomeActivity extends BaseActivity {
         p.addView(Ui.spacer(this, 16));
         final String[] wf = new String[]{"全部"};
         final LinearLayout wlist = Ui.col(this);
-        String[] wfilter = new String[Knowledge.SUBJECTS.length + 2];
+        String[] wfilter = new String[Grade.subjects(grade).length + 2];
         wfilter[0] = "全部";
-        for (int i = 0; i < Knowledge.SUBJECTS.length; i++) wfilter[i + 1] = Knowledge.SUBJECTS[i];
+        String[] gsub = Grade.subjects(grade);
+        for (int i = 0; i < gsub.length; i++) wfilter[i + 1] = gsub[i];
         wfilter[wfilter.length - 1] = "综合";
         p.addView(wrapChips(wfilter, wf, new Runnable() {
             @Override

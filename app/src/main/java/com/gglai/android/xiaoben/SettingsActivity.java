@@ -1,6 +1,7 @@
 package com.gglai.android.xiaoben;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -161,11 +162,15 @@ public class SettingsActivity extends BaseActivity {
             row.addView(Ui.hspacer(this, 10));
             row.addView(Ui.tv(this, label, 14, Ui.TXT), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             String val = Profile.get(this, key, def);
+            if ("grade".equals(key)) val = Grade.current(this);
             if ("phone".equals(type) && !val.isEmpty()) val = Profile.maskedPhone(this);
             row.addView(Ui.tv(this, val, 12, Ui.SUB));
             row.addView(Ui.hspacer(this, 6));
             row.addView(Ui.tv(this, "›", 17, 0xFFC3C8D2));
-            row.setOnClickListener(v -> edit(label, key, def, "phone".equals(type)));
+            row.setOnClickListener(v -> {
+                if ("grade".equals(key)) chooseGrade();
+                else edit(label, key, def, "phone".equals(type));
+            });
             card.addView(row);
             if (i != items.length - 1) card.addView(Ui.divider(this));
         }
@@ -173,8 +178,33 @@ public class SettingsActivity extends BaseActivity {
         return wrap;
     }
 
-    private void edit(final String label, final String key, final String def, boolean phone) {
-        EditText et = new EditText(this);
+    /** 年级选择器：切换后知识、题库、错题本、推荐全部按年级过滤，回到首页重新渲染。 */
+    private void chooseGrade() {
+        final String[] grades = Grade.ALL;
+        int cur = 0;
+        for (int i = 0; i < grades.length; i++) if (grades[i].equals(Grade.current(this))) cur = i;
+        new AlertDialog.Builder(this)
+                .setTitle("选择年级")
+                .setSingleChoiceItems(grades, cur, (d, which) -> {
+                    String g = grades[which];
+                    d.dismiss();
+                    if (g.equals(Grade.current(this))) return;
+                    if (!Grade.hasContent(g)) {
+                        toast("「" + g + "」内容正在整理，先保留当前年级");
+                        return;
+                    }
+                    Grade.set(this, g);
+                    toast("已切换到「" + g + "」，知识 / 题库 / 错题本已同步");
+                    Intent it = new Intent(this, HomeActivity.class);
+                    it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    startActivity(it);
+                    finish();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void edit(final String label, final String key, final String def, boolean phone) {        EditText et = new EditText(this);
         String cur = Profile.get(this, key, def);
         et.setText(cur);
         et.setHint(def);

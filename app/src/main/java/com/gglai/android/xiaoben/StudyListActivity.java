@@ -21,7 +21,8 @@ public class StudyListActivity extends BaseActivity {
         String subject = getIntent().getStringExtra("subject");
         String term = getIntent().getStringExtra("term");
         if (subject == null || subject.length() == 0) subject = "数学";
-        if (term == null || term.length() == 0) term = Textbook.TERMS[0];
+        String g = Grade.current(this);
+        if (term == null || term.length() == 0 || !Grade.isTermOf(term, g)) term = Grade.termOf(g);
         String ed = getIntent().getStringExtra("edition");
         if (ed == null) ed = Profile.editionCode(this, subject);
         String edName = ed.length() == 0 ? "人教版" : ed;

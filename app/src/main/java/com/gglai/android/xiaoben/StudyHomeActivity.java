@@ -9,20 +9,23 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** 知识学习首页：八年级上下册 · 学科入口（支持人教版/北师大版/沪教版切换） */
+/** 知识学习首页：按当前年级展示上下册 · 学科入口（教材版本随年级可用集合切换） */
 public class StudyHomeActivity extends BaseActivity {
 
     private LinearLayout gridBox;
     private LinearLayout chipRow;
     private LinearLayout editionBox;
-    private String term = Textbook.TERMS[0];
+    private String grade = Grade.G8;
+    private String term = Grade.termOf(Grade.G8);
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         lightStatusBar(true);
+        grade = Grade.current(this);
         String t = getIntent().getStringExtra("term");
-        if (t != null && t.length() > 0) term = t;
+        if (t != null && t.length() > 0 && Grade.isTermOf(t, grade)) term = t;
+        else term = Grade.termOf(grade);
 
         LinearLayout root = root();
         header(root, "知识学习", null, null);
@@ -34,18 +37,22 @@ public class StudyHomeActivity extends BaseActivity {
         LinearLayout hero = Ui.col(this);
         hero.setBackground(Ui.gradient(this, new int[]{0xFFFFC53D, 0xFFFFA726}, 18));
         Ui.pad(hero, this, 16, 16, 16, 16);
-        hero.addView(Ui.strong(this, "八年级 · 知识精讲", 20, Color.WHITE));
+        hero.addView(Ui.strong(this, grade + " · 知识精讲", 20, Color.WHITE));
         hero.addView(Ui.spacer(this, 6));
-        hero.addView(Ui.tv(this, "按教材目录排列 · 数学可切北师大版 · 英语可切沪教版 · 讲解 / 考点 / 易错点 / 例题", 12, 0xE6FFFFFF));
+        String subLine = Grade.G7.equals(grade)
+                ? "按教材目录排列 · 全科 7 门 · 人教版 · 讲解 / 考点 / 易错点 / 例题"
+                : "按教材目录排列 · 数学可切北师大版 · 英语可切沪教版 · 讲解 / 考点 / 易错点 / 例题";
+        hero.addView(Ui.tv(this, subLine, 12, 0xE6FFFFFF));
         hero.addView(Ui.spacer(this, 6));
-        hero.addView(Ui.tv(this, "内容包 v1.48.3 · 按课本小节精讲 · " + Knowledge.count() + " 个考点 · " + Bank.count() + " 道小节练习 + " + ChapterBank.total() + " 道章节测试", 11, 0xCCFFFFFF));
+        hero.addView(Ui.tv(this, "内容包 v1.49.0 · " + grade + " " + Knowledge.countForGrade(grade) + " 个考点 · "
+                + Bank.countForGrade(grade) + " 道练习 + " + ChapterBank.countForGrade(grade) + " 道章节测试", 11, 0xCCFFFFFF));
         p.addView(hero);
 
         p.addView(Ui.spacer(this, 14));
         p.addView(Ui.tv(this, "选择学期", 12, Ui.SUB));
         p.addView(Ui.spacer(this, 8));
         LinearLayout terms = Ui.row(this);
-        for (final String t2 : Textbook.TERMS) {
+        for (final String t2 : Grade.terms(grade)) {
             final TextView chip = Ui.tv(this, t2, 13, t2.equals(term) ? Color.WHITE : 0xFF4A4F59);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(16), dp(9), dp(16), dp(9));
@@ -64,7 +71,9 @@ public class StudyHomeActivity extends BaseActivity {
         p.addView(terms);
 
         p.addView(Ui.spacer(this, 14));
-        p.addView(Ui.tv(this, "教材版本（数学 / 英语可切换，其它学科暂为人教版）", 12, Ui.SUB));
+        p.addView(Ui.tv(this, Grade.G7.equals(grade)
+                ? "教材版本（七年级全科按人教版整理，后续版本会在这里出现）"
+                : "教材版本（数学 / 英语可切换，其它学科暂为人教版）", 12, Ui.SUB));
         p.addView(Ui.spacer(this, 8));
         editionBox = Ui.col(this);
         p.addView(editionBox);
@@ -83,7 +92,7 @@ public class StudyHomeActivity extends BaseActivity {
         // 学期 chip 选中态：重建这一行
         if (chipRow == null) return;
         chipRow.removeAllViews();
-        for (final String t2 : Textbook.TERMS) {
+        for (final String t2 : Grade.terms(grade)) {
             TextView chip = Ui.tv(this, t2, 13, t2.equals(term) ? Color.WHITE : 0xFF4A4F59);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(16), dp(9), dp(16), dp(9));
@@ -103,14 +112,14 @@ public class StudyHomeActivity extends BaseActivity {
     private void renderEditions() {
         if (editionBox == null) return;
         editionBox.removeAllViews();
-        for (final String subject : Knowledge.SUBJECTS) {
+        for (final String subject : Grade.subjects(grade)) {
             LinearLayout row = Ui.row(this);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             TextView lab = Ui.tv(this, subject, 12, 0xFF4A4F59);
             LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(76), ViewGroup.LayoutParams.WRAP_CONTENT);
             row.addView(lab, llp);
             String cur = Profile.edition(this, subject);
-            String[] eds = Edition.editions(subject);
+            String[] eds = Grade.editions(grade, subject);
             for (final String ed : eds) {
                 TextView chip = Ui.tv(this, ed, 12, ed.equals(cur) ? Color.WHITE : 0xFF4A4F59);
                 chip.setGravity(Gravity.CENTER);
@@ -130,13 +139,15 @@ public class StudyHomeActivity extends BaseActivity {
             editionBox.addView(row);
             editionBox.addView(Ui.spacer(this, 4));
         }
-        editionBox.addView(Ui.tv(this, "其它学科后续新增版本时，会在这里自动出现可切换的版本按钮", 10, 0xFF9AA1AC));
+        editionBox.addView(Ui.tv(this, Grade.G7.equals(grade)
+                ? "七年级当前只提供人教版；切到八年级可体验北师大版数学、沪教版英语"
+                : "其它学科后续新增版本时，会在这里自动出现可切换的版本按钮", 10, 0xFF9AA1AC));
     }
 
     private void render() {
         gridBox.removeAllViews();
         renderEditions();
-        String[] subjects = Knowledge.SUBJECTS;
+        String[] subjects = Grade.subjects(grade);
         for (int i = 0; i < subjects.length; i += 2) {
             LinearLayout row = Ui.row(this);
             row.addView(subjectCard(subjects[i]), new LinearLayout.LayoutParams(0, dp(120), 1f));

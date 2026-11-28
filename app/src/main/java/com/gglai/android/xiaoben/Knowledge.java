@@ -2163,4 +2163,10 @@ public class Knowledge {
     public static int count() {
         return ALL.size();
     }
+
+    public static int countForGrade(String grade) {
+        int n = 0;
+        for (Knowledge k : ALL) if (Grade.gradeOfTerm(k.term).equals(Grade.normalize(grade))) n++;
+        return n;
+    }
 }

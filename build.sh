@@ -11,7 +11,7 @@ ROOT=/home/user/replica-xiaoyuan
 SRC=$ROOT/app/src/main
 OUT=$ROOT/build
 KS=$ROOT/keystore/release.jks
-APK=$ROOT/out/xiaoben-ai-1.48.3.apk
+APK=$ROOT/out/xiaoben-ai-1.49.0.apk
 
 rm -rf "$OUT"
 mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT/dex" "$ROOT/out" "$(dirname "$KS")"

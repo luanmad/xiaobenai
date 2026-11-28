@@ -155,8 +155,16 @@ public class Store {
                     item.correctArr = new int[ca.length()];
                     for (int j = 0; j < ca.length(); j++) item.correctArr[j] = ca.optInt(j);
                 }
-                if (kid.startsWith("@")) ChapterBank.putDynamic(kid.substring(1), item);   // 章节测试题单列
-                else qs.add(item);
+                if (kid.startsWith("@")) {
+                    String ck = kid.substring(1);
+                    String cterm = q.optString("term", "");
+                    String cchapter = q.optString("chapter", "");
+                    // seed 里带 term/chapter 的章节题，自动注册章节元信息，新增年级无需改 Java
+                    if (cterm.length() > 0 && cchapter.length() > 0) {
+                        ChapterBank.meta(ck, item.subject, cterm, cchapter, q.optString("edition", ""));
+                    }
+                    ChapterBank.putDynamic(ck, item);   // 章节测试题单列
+                } else qs.add(item);
             }
         }
 

@@ -562,6 +562,8 @@ public class Textbook {
                 for (String[] x : rows) if (sec.equals(x[1])) return x[0];
             }
         }
+        // 新年级/新学科没有配目录时，章名与考点标题一致（目录会按考点各成一章）
+        if (k != null) return k.title;
         return "";
     }
 

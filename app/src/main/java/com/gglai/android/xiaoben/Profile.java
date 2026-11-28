@@ -52,7 +52,7 @@ public class Profile {
     }
 
     public static String grade(Context c) {
-        return get(c, "grade", "八年级");
+        return Grade.normalize(get(c, "grade", "八年级"));
     }
 
     public static String subject(Context c) {

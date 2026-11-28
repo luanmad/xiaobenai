@@ -2753,6 +2753,18 @@ public class ChapterBank {
         return n;
     }
 
+    public static int countForGrade(String grade) {
+        String g = Grade.normalize(grade);
+        int n = 0;
+        java.util.LinkedHashSet<String> ks = new java.util.LinkedHashSet<String>();
+        ks.addAll(MAP.keySet());
+        ks.addAll(DYN.keySet());
+        for (String k : ks) {
+            if (Grade.gradeOfTerm(termOf(k)).equals(g)) n += countOf(k);
+        }
+        return n;
+    }
+
     static {
         meta("bm11", "数学", "八年级上册", "第一章 勾股定理", "北师大版");
         meta("bm12", "数学", "八年级上册", "第二章 实数", "北师大版");

@@ -32,6 +32,7 @@ public class WrongBook {
         public String last = "";
         public String source = "练习";   // 练习 / 作业批改
         public String edition = "";   // 教材版本：""=人教版，"北师大版"/"沪教版"
+        public String term = "";      // 所属学期（如「七年级上册」），错题本按年级过滤的依据
         public String[] options;      // null 表示只有文字记录，不能重做
         public String image = "";     // 题干配图（assets 路径），重练与导出时还原
         public int correct = 0;
@@ -110,6 +111,10 @@ public class WrongBook {
                     changed = true;
                 }
                 if (e.source == null || e.source.length() == 0) { e.source = "练习"; changed = true; }
+                if (e.term == null || e.term.length() == 0) {
+                    String tm = ChapterBank.termOf(ck);
+                    if (tm.length() > 0) { e.term = tm; changed = true; }
+                }
                 continue;
             }
             if (e.edition == null || e.edition.length() == 0) {
@@ -121,6 +126,10 @@ public class WrongBook {
                 }
                 if (e.edition == null) e.edition = "";
                 if (e.edition.length() > 0) changed = true;
+            }
+            if (e.term == null || e.term.length() == 0) {
+                Knowledge tk = Knowledge.byId(kid);
+                if (tk != null) { e.term = tk.term; changed = true; }
             }
             if (e.subject == null || e.subject.length() == 0) {
                 Knowledge k = Knowledge.byId(kid);
@@ -207,6 +216,8 @@ public class WrongBook {
             e.knowledge = k == null ? "" : k.title;
             e.edition = k == null ? "" : (k.edition == null ? "" : k.edition);
         }
+        e.term = e.kid != null && e.kid.startsWith("@")
+                ? ChapterBank.termOf(e.kid.substring(1)) : (k == null ? "" : k.term);
         e.last = now();
         return e;
     }
@@ -290,7 +301,24 @@ public class WrongBook {
 
     public static synchronized List<E> all(Context c) {
         init(c);
-        return new ArrayList<E>(items);
+        String g = Grade.current(c);
+        List<E> r = new ArrayList<E>();
+        for (E e : items) {
+            String t = termOf(e);
+            // 学期未知（如未关联知识点的拍照批改）不隐藏；已知学期则只显示当前年级
+            if (t.length() == 0 || Grade.gradeOfTerm(t).equals(g)) r.add(e);
+        }
+        return r;
+    }
+
+    /** 错题所属学期：优先用记录里的 term，其次按 kid 反查 */
+    public static String termOf(E e) {
+        if (e == null) return "";
+        if (e.term != null && e.term.length() > 0) return e.term;
+        String kid = e.kid == null ? "" : e.kid;
+        if (kid.startsWith("@")) return ChapterBank.termOf(kid.substring(1));
+        Knowledge k = Knowledge.byId(kid);
+        return k == null ? "" : k.term;
     }
 
     public static synchronized E byId(Context c, String id) {
@@ -534,6 +562,7 @@ public class WrongBook {
         o.put("subject", e.subject);
         o.put("knowledge", e.knowledge);
         o.put("edition", e.edition == null ? "" : e.edition);
+        o.put("term", e.term == null ? "" : e.term);
         o.put("stem", e.stem);
         o.put("analysis", e.analysis);
         o.put("extend", e.extend);
@@ -565,6 +594,7 @@ public class WrongBook {
         e.subject = o.optString("subject");
         e.knowledge = o.optString("knowledge");
         e.edition = o.optString("edition", "");
+        e.term = o.optString("term", "");
         e.stem = o.optString("stem");
         e.analysis = o.optString("analysis");
         e.extend = o.optString("extend");

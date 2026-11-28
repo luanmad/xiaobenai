@@ -1205,6 +1205,17 @@ public class Bank {
         return ALL.size();
     }
 
+    /** 某年级的考点练习题量（按题目挂载知识点的 term 判断） */
+    public static int countForGrade(String grade) {
+        String g = Grade.normalize(grade);
+        int n = 0;
+        for (Data.Q q : ALL) {
+            Knowledge k = Knowledge.byId(q.kid);
+            if (k != null && Grade.gradeOfTerm(k.term).equals(g)) n++;
+        }
+        return n;
+    }
+
     /** 某学科下的题量（依据题目挂载的知识点所属学科） */
     public static int countBySubject(String subject) {
         int n = 0;
